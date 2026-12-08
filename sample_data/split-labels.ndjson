@@ -1,0 +1,6 @@
+{"op":"begin","session":"west","weights":[0,0],"rate":0.25,"momentum":0.5,"aux_gain":1}
+{"op":"row","features":[1,0],"primary":[-1,1],"auxiliary":null}
+{"op":"row","features":[1,1],"primary":null,"auxiliary":[1,1]}
+{"op":"step","id":"heat"}
+{"op":"score","id":"release","features":[1,0],"threshold":-0.125}
+{"op":"end"}

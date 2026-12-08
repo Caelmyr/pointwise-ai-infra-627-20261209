@@ -1,0 +1,8 @@
+{"op":"begin","session":"edge","weights":[0,0],"rate":0.125,"momentum":0.5,"aux_gain":1}
+{"op":"row","features":[-224,-160],"primary":[-1,1],"auxiliary":null}
+{"op":"row","features":[-64,128],"primary":null,"auxiliary":[-1,1]}
+{"op":"step","id":"orthogonal"}
+{"op":"score","id":"tie","features":[-224,-160],"threshold":-9472}
+{"op":"score","id":"below","features":[-224,-160],"threshold":-9471.999999999998}
+{"op":"score","id":"above","features":[-224,-160],"threshold":-9472.000000000002}
+{"op":"end"}
