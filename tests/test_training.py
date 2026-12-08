@@ -38,3 +38,42 @@ class TestTraining(unittest.TestCase):
     def test_direction_filter_handles_two_axis_reading(self):
         self.assertEqual(admissible((2, 0), (-4, 2)), (0, 2))
         self.assertEqual(admissible((2, 0), (4, 2)), (4, 2))
+
+    def test_parcel_capacity_does_not_change_the_step_reduction(self):
+        rows = [
+            Observation((1, 0), Label(-1, 1), Label(1, 1)),
+            Observation((0, 1), Label(-1, 1), Label(-3, 1)),
+            Observation((1, 1), None, Label(2, 1)),
+        ]
+
+        def run(capacity):
+            step = self.make_step(capacity)
+            for row in rows:
+                step.append(row)
+            return step.finish()
+
+        whole = run(0)
+        for capacity, parcels in ((1, 3), (2, 2), (3, 1), (100, 1)):
+            with self.subTest(capacity=capacity):
+                result = run(capacity)
+                self.assertEqual(result.parcels, parcels)
+                self.assertEqual(result.rows, whole.rows)
+                self.assertEqual(result.gradient, whole.gradient)
+                self.assertEqual(result.primary.weight, whole.primary.weight)
+                self.assertEqual(result.primary.loss, whole.primary.loss)
+                self.assertEqual(result.auxiliary.weight, whole.auxiliary.weight)
+                self.assertEqual(result.auxiliary.loss, whole.auxiliary.loss)
+
+    def test_split_channels_filter_applies_to_the_whole_step_once(self):
+        rows = [
+            Observation((1, 0), Label(-1, 1), None),
+            Observation((1, 1), None, Label(1, 1)),
+        ]
+        for capacity, parcels in ((0, 1), (1, 2), (2, 1)):
+            with self.subTest(capacity=capacity):
+                step = self.make_step(capacity)
+                for row in rows:
+                    step.append(row)
+                result = step.finish()
+                self.assertEqual(result.parcels, parcels)
+                self.assertEqual(result.gradient, (1, -1))

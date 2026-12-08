@@ -1,7 +1,8 @@
 import unittest
+from decimal import Decimal
 
 from kilntrain.events import Setup
-from kilntrain.training import Model, prediction
+from kilntrain.training import Model, committed_reading, prediction
 
 
 class TestModel(unittest.TestCase):
@@ -32,3 +33,17 @@ class TestModel(unittest.TestCase):
             model.advance((1,), self.setup)
         with self.assertRaisesRegex(ValueError, 'width'):
             prediction((1, 2), (1,))
+
+    def test_committed_state_keeps_18_fractional_digits(self):
+        setup = Setup('edge', (0, 0), 0.125, 0.5, 1)
+        model = Model.from_setup(setup)
+        gradient = (Decimal(-11328) / Decimal(37), Decimal(-1664) / Decimal(37))
+        result = model.advance(gradient, setup)
+        self.assertEqual(result.velocity,
+                         (Decimal('-306.162162162162162162'), Decimal('-44.972972972972972973')))
+        self.assertEqual(result.weights,
+                         (Decimal('38.270270270270270270'), Decimal('5.621621621621621622')))
+
+    def test_committed_reading_is_exact_on_the_committed_state(self):
+        weights = (Decimal('38.270270270270270270'), Decimal('5.621621621621621622'))
+        self.assertEqual(committed_reading(weights, (-224, -160)), Decimal('-9472.000000000000'))

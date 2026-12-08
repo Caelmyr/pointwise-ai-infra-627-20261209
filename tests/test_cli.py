@@ -21,6 +21,33 @@ class TestCli(unittest.TestCase):
         self.assertEqual(step['gradient'], [0, 2])
         self.assertEqual(score['decision'], 'hold')
 
+    def test_parcel_capacity_does_not_change_receipts(self):
+        def strip_parcels(records):
+            return [{key: value for key, value in record.items() if key != 'parcels'}
+                    for record in records]
+
+        for name in ('divergence.ndjson', 'split-labels.ndjson', 'threshold.ndjson'):
+            data = (ROOT / 'sample_data' / name).read_bytes()
+            whole = self.invoke('run', '--parcel-rows', '0', data=data)
+            self.assertEqual(whole.returncode, 0, whole.stderr)
+            reference = list(map(json.loads, whole.stdout.splitlines()))
+            for capacity in ('1', '2', '17'):
+                with self.subTest(name=name, capacity=capacity):
+                    result = self.invoke('run', '--parcel-rows', capacity, data=data)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    receipts = list(map(json.loads, result.stdout.splitlines()))
+                    self.assertEqual(strip_parcels(receipts), strip_parcels(reference))
+
+    def test_threshold_tie_is_held(self):
+        data = (ROOT / 'sample_data' / 'threshold.ndjson').read_bytes()
+        result = self.invoke('run', '--parcel-rows', '0', data=data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        _, _, tie, below, above, _ = map(json.loads, result.stdout.splitlines())
+        self.assertEqual(tie['prediction'], -9472)
+        self.assertEqual(tie['decision'], 'hold')
+        self.assertEqual(below['decision'], 'release')
+        self.assertEqual(above['decision'], 'hold')
+
     def test_generator_runs_empty_and_partial_pattern_lengths(self):
         for count in (0, 1, 10):
             with self.subTest(count=count):

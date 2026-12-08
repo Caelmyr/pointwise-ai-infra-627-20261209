@@ -75,3 +75,31 @@ class TestReplay(unittest.TestCase):
                 self.replay.accept(event)
             self.assertEqual(error.exception.code, 'no_session')
         self.assertEqual(self.replay.accept(self.setup)['sequence'], 1)
+
+    def test_threshold_tie_holds_on_the_committed_reading(self):
+        replay = Replay(0)
+        replay.accept(Setup('edge', (0.0, 0.0), 0.125, 0.5, 1))
+        replay.accept(Observation((-224.0, -160.0), Label(-1, 1), None))
+        replay.accept(Observation((-64.0, 128.0), None, Label(-1, 1)))
+        replay.accept(Commit('orthogonal'))
+        features = (-224.0, -160.0)
+        tie = replay.accept(Score('tie', features, -9472.0))
+        self.assertEqual(tie['prediction'], -9472.0)
+        self.assertEqual(tie['decision'], 'hold')
+        below = replay.accept(Score('below', features, -9471.999999999998))
+        self.assertEqual(below['decision'], 'release')
+        above = replay.accept(Score('above', features, -9472.000000000002))
+        self.assertEqual(above['decision'], 'hold')
+        self.assertEqual(replay.accept(End())['scores'], 3)
+
+    def test_many_sessions_keep_independent_versions(self):
+        replay = Replay(3)
+        for session in range(64):
+            replay.accept(Setup('rotating', (0.0,), 0.25, 0.5, 1))
+            for step in range(8):
+                replay.accept(Observation((2.0,), Label(1, 1), None))
+                receipt = replay.accept(Commit(f's{step}'))
+                self.assertEqual((receipt['sequence'], receipt['version']), (session + 1, step + 1))
+            end = replay.accept(End())
+            self.assertEqual((end['sequence'], end['version'], end['steps']), (session + 1, 8, 8))
+        replay.finish()

@@ -1,9 +1,10 @@
 from dataclasses import dataclass
+from decimal import Decimal, localcontext
 from math import isfinite
 
 from kilntrain.events import Label, Observation, Vector
 
-from .model import prediction
+from .model import WORKING_PRECISION, as_decimal, prediction
 
 
 class Sum:
@@ -69,9 +70,11 @@ class Channel:
     def report(self) -> ChannelReport:
         weight = self.weight.value()
         if weight == 0:
-            return ChannelReport((0.0,) * len(self.moment), 0.0, None)
-        return ChannelReport(tuple(value.value() / weight for value in self.moment),
-                             weight, self.loss.value() / weight)
+            return ChannelReport((Decimal(0),) * len(self.moment), 0.0, None)
+        with localcontext(prec=WORKING_PRECISION):
+            gradient = tuple(as_decimal(moment.value()) / as_decimal(weight)
+                             for moment in self.moment)
+        return ChannelReport(gradient, weight, self.loss.value() / weight)
 
 
 class Observations:
